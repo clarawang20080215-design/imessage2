@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>iMessage Aesthetic Mono Chat</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            mono: {
+              bgLight: '#FFFFFF',
+              bgDark: '#050505',
+              headerLight: '#FAFAFA',
+              headerDark: '#121212',
+              userBubbleLight: '#18181B',
+              userBubbleDark: '#F4F4F5',
+              userTextLight: '#FFFFFF',
+              userTextDark: '#09090B',
+              aiBubbleLight: '#F4F4F5',
+              aiBubbleDark: '#18181B',
+              aiTextLight: '#09090B',
+              aiTextDark: '#F4F4F5',
+              cardLight: '#F4F4F5',
+              cardDark: '#18181B',
+              borderLight: '#E4E4E7',
+              borderDark: '#27272A'
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "PingFang SC", sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    
+    .chat-scroll::-webkit-scrollbar { width: 0px; }
+
+    .bubble-user { border-bottom-right-radius: 6px !important; }
+    .bubble-ai { border-bottom-left-radius: 6px !important; }
+
+    .bubble-text p { margin-bottom: 0.3rem; }
+    .bubble-text p:last-child { margin-bottom: 0; }
+
+    @keyframes vinyl-spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .animate-vinyl {
+      animation: vinyl-spin 6s linear infinite;
+    }
+    .animate-vinyl-paused {
+      animation-play-state: paused;
+    }
+
+    @keyframes pulse-thinking {
+      0%, 100% { opacity: 0.3; transform: scale(0.95); }
+      50% { opacity: 1; transform: scale(1.05); }
+    }
+    .thinking-dots {
+      display: inline-block;
+      animation: pulse-thinking 1.2s infinite ease-in-out;
+    }
+
+    @keyframes sound-wave {
+      0%, 100% { height: 3px; }
+      50% { height: 10px; }
+    }
+    .wave-bar {
+      width: 2px;
+      background-color: currentColor;
+      border-radius: 9999px;
+      animation: sound-wave 1.2s infinite ease-in-out;
+    }
+    .wave-bar:nth-child(1) { animation-delay: 0.1s; }
+    .wave-bar:nth-child(2) { animation-delay: 0.3s; }
+    .wave-bar:nth-child(3) { animation-delay: 0.2s; }
+    .wave-bar:nth-child(4) { animation-delay: 0.4s; }
+  </style>
+</head>
+<body class="bg-neutral-200 dark:bg-neutral-950 text-neutral-900 dark:text-neutral-100 h-screen flex justify-center items-center overflow-hidden transition-colors duration-200">
+
+  <!-- Main Frame Container (高度从 720px 微调缩短至 680px) -->
+  <div class="w-full h-full sm:w-[370px] sm:h-[680px] sm:rounded-[40px] sm:shadow-2xl sm:border-[4px] border-neutral-800 dark:border-neutral-800 flex flex-col bg-mono-bgLight dark:bg-mono-bgDark overflow-hidden relative transition-colors duration-200" id="appMainFrame">
+
+    <!-- 全局背景层 -->
+    <div id="customBgLayer" class="absolute inset-0 bg-cover bg-center opacity-100 pointer-events-none z-0"></div>
+
+    <!-- Header -->
+    <header class="bg-mono-headerLight/70 dark:bg-mono-headerDark/70 backdrop-blur-md border-b border-mono-borderLight/50 dark:border-mono-borderDark/50 px-3 pt-5 pb-2 flex flex-col items-center justify-center relative z-20 sticky top-0">
+      
+      <!-- Top Bar Actions -->
+      <div class="w-full flex items-center justify-between absolute top-4 px-3">
+        <!-- iMessage Unread Badge -->
+        <div class="flex items-center space-x-1 cursor-pointer opacity-90 hover:opacity-100 transition" id="unreadBadgeTrigger">
+          <i data-lucide="chevron-left" class="w-4 h-4 stroke-[2]"></i>
+          <span id="unreadCountText" class="text-[11px] font-semibold bg-neutral-200 dark:bg-neutral-800 px-2 py-0.5 rounded-full text-neutral-600 dark:text-neutral-300">99+</span>
+        </div>
+
+        <!-- Settings & Theme Controls -->
+        <div class="flex items-center space-x-2">
+          <button id="themeToggleBtn" class="p-1 text-neutral-500 hover:text-black dark:hover:text-white transition">
+            <i data-lucide="moon" id="themeIcon" class="w-4 h-4"></i>
+          </button>
+          <button id="settingsToggleBtn" class="p-1 text-neutral-500 hover:text-black dark:hover:text-white transition">
+            <i data-lucide="settings" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="text-[9px] font-semibold tracking-wider uppercase text-neutral-400 mt-0.5">iMessage</div>
+
+      <!-- Center Dual Avatars (稍微放大头像与字体) -->
+      <div class="flex items-center space-x-2 mt-0.5 cursor-pointer opacity-90 hover:opacity-100 transition" id="headerProfileTrigger">
+        <div class="flex flex-col items-center max-w-[120px]">
+          <img id="headerBotAvatar" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80" class="w-7 h-7 rounded-md object-cover grayscale border border-neutral-300 dark:border-neutral-700 shadow-sm" alt="AI Avatar">
+          <span id="headerBotName" class="text-[10px] font-medium tracking-tight mt-0.5 truncate">对方</span>
+          <span id="headerBotBio" class="text-[9px] text-neutral-400 truncate max-w-full">AI签名</span>
+        </div>
+        <span class="text-[10px] text-neutral-400 font-bold self-start mt-2">&</span>
+        <div class="flex flex-col items-center max-w-[120px]">
+          <img id="headerUserAvatar" src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&auto=format&fit=crop&q=80" class="w-7 h-7 rounded-md object-cover grayscale border border-neutral-300 dark:border-neutral-700 shadow-sm" alt="User Avatar">
+          <span id="headerUserName" class="text-[10px] font-medium tracking-tight mt-0.5 truncate">我</span>
+          <span id="headerUserBio" class="text-[9px] text-neutral-400 truncate max-w-full">我的签名</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Minimalist Listen Together Bar -->
+    <div id="listenTogetherBar" class="hidden px-3 py-1.5 bg-neutral-100/80 dark:bg-neutral-900/80 backdrop-blur-md border-b border-mono-borderLight/50 dark:border-mono-borderDark/50 flex items-center justify-between z-10 transition-all">
+      <div class="flex items-center space-x-2 overflow-hidden pr-2">
+        <div class="relative flex items-center justify-center flex-shrink-0">
+          <div id="vinylDisc" class="w-5 h-5 rounded-full bg-neutral-900 border border-neutral-700 flex items-center justify-center animate-vinyl animate-vinyl-paused shadow-sm">
+            <div class="w-1.5 h-1.5 rounded-full bg-neutral-400"></div>
+          </div>
+        </div>
+
+        <div class="flex flex-col truncate">
+          <div class="flex items-center space-x-1.5">
+            <span class="text-[11px] font-semibold truncate text-neutral-800 dark:text-neutral-200" id="musicTitle">Lover - Taylor Swift</span>
+            <div id="soundWaveBox" class="hidden flex items-center space-x-0.5 h-2.5 text-neutral-500">
+              <div class="wave-bar"></div>
+              <div class="wave-bar"></div>
+              <div class="wave-bar"></div>
+              <div class="wave-bar"></div>
+            </div>
+          </div>
+          <span class="text-[9px] text-neutral-400 truncate" id="musicStatus">正在与对方同步播放</span>
+        </div>
+      </div>
+
+      <div class="flex items-center space-x-1 flex-shrink-0">
+        <button id="togglePlayBtn" class="p-1 text-neutral-500 hover:text-black dark:hover:text-white transition">
+          <i data-lucide="play" id="playIcon" class="w-3.5 h-3.5"></i>
+        </button>
+        <button id="closeMusicBtn" class="p-1 text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-200 transition">
+          <i data-lucide="x" class="w-3.5 h-3.5"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Settings Drawer -->
+    <div id="settingsPanel" class="absolute inset-0 bg-mono-bgLight dark:bg-mono-bgDark z-30 transform translate-y-full transition-transform duration-300 ease-in-out flex flex-col">
+      <div class="px-4 pt-6 pb-2 border-b border-mono-borderLight dark:border-mono-borderDark flex items-center justify-between">
+        <h2 class="text-xs font-bold flex items-center gap-1.5">
+          <i data-lucide="sliders" class="w-3.5 h-3.5"></i> 系统偏好与 DeepSeek 设置
+        </h2>
+        <button id="closeSettingsBtn" class="text-[11px] font-medium px-2.5 py-1 bg-neutral-200 dark:bg-neutral-800 rounded-full hover:opacity-80">完成</button>
+      </div>
+
+      <div class="p-3 overflow-y-auto space-y-2.5 flex-1 chat-scroll text-xs">
+        
+        <!-- Identities & Bios -->
+        <div class="bg-mono-cardLight dark:bg-mono-cardDark p-2.5 rounded-2xl border border-mono-borderLight dark:border-mono-borderDark space-y-2">
+          <div class="font-bold text-neutral-400 uppercase tracking-wider text-[10px]">双人身份与签名</div>
+          
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-neutral-500 mb-0.5">对方网名</label>
+              <input type="text" id="botNameInput" class="w-full p-1 rounded-xl border border-mono-borderLight dark:border-mono-borderDark bg-transparent">
+            </div>
+            <div>
+              <label class="block text-neutral-500 mb-0.5">我的网名</label>
+              <input type="text" id="userNameInput" class="w-full p-1 rounded-xl border border-mono-borderLight dark:border-mono-borderDark bg-transparent">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-neutral-500 mb-0.5">对方签名</label>
+              <input type="text" id="botBioInput" placeholder="左侧签名..." class="w-full p-1 rounded-xl border border-mono-borderLight dark:border-mono-borderDark bg-transparent">
+            </div>
+            <div>
+              <label class="block text-neutral-500 mb-0.5">我的签名</label>
+              <input type="text" id="userBioInput" placeholder="右侧签名..." class="w-full p-1 rounded-xl border border-mono-borderLight dark:border-mono-borderDark bg-transparent">
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-neutral-500 mb-0.5">对方头像上传</label>
+            <input type="file" id="botAvatarFileInput" accept="image/*" class="text-[10px] w-full text-neutral-500">
+          </div>
+
+          <div>
+            <label class="block text-neutral-500 mb-0.5">我的头像上传</label>
+            <input type="file" id="userAvatarFileInput" accept="image/*" class="text-[10px] w-full text-neutral-500">
+          </div>
+        </div>
+
+        <!-- DeepSeek Config -->
+        <div class="bg-mono-cardLight dark:bg-mono-cardDark p-2.5 rounded-2xl border border-mono-borderLight dark:border-mono-borderDark space-y-2">
+          <div class="font-bold text-neutral-400 uppercase tracking-wider text-[10px]">DeepSeek / API 设置</div>
+          <div>
+            <label class="block text-neutral-500 mb-0.5">Base URL</label>
+            <input type="text" id="apiBaseUrl" placeholder="https://api.deepseek.com" class="w-full p-1 rounded-xl border border-mono-borderLight dark:border-mono-borderDark bg-transparent">
+          </div>
+          <div>
+            <label class="block text-neutral-500 mb-0.5">API Key</label>
+            <input type="password" id="apiKey" placeholder="sk-..." class="w-full p-1 rounded-xl border border-mono-borderLight dark:border-mono-borderDark bg-transparent">
+          </div>
+          <div>
+            <label class="block text-neutral-500 mb-0.5">Model Name</label>
+            <input type="text" id="apiModel" placeholder="deepseek-chat" class="w-full p-1 rounded-xl border border-mono-borderLight dark:border-mono-borderDark bg-transparent">
+          </div>
+        </div>
+
+        <!-- Custom Background -->
+        <div class="bg-mono-cardLight dark:bg-mono-cardDark p-2.5 rounded-2xl border border-mono-borderLight dark:border-mono-borderDark space-y-2">
+          <div class="font-bold text-neutral-400 uppercase tracking-wider text-[10px]">界面外观</div>
+          <div class="flex items-center justify-between">
+            <span class="text-neutral-500">自定义全局背景图</span>
+            <input type="file" id="bgFileInput" accept="image/*" class="text-[10px] text-neutral-500 w-28">
+          </div>
+          <div>
+            <label class="block text-neutral-500 mb-0.5">左上角未读计数</label>
+            <input type="text" id="unreadInput" placeholder="99+" class="w-full p-1 rounded-xl border border-mono-borderLight dark:border-mono-borderDark bg-transparent">
+          </div>
+        </div>
+
+        <!-- System Prompt -->
+        <div class="bg-mono-cardLight dark:bg-mono-cardDark p-2.5 rounded-2xl border border-mono-borderLight dark:border-mono-borderDark space-y-1.5">
+          <div class="font-bold text-neutral-400 uppercase tracking-wider text-[10px]">AI 人设 System Prompt（自由填写）</div>
+          <textarea id="systemPrompt" rows="3" placeholder="在此直接填写 AI 的性格/身份..." class="w-full p-1 rounded-xl border border-mono-borderLight dark:border-mono-borderDark bg-transparent resize-none text-xs"></textarea>
+        </div>
+
+        <button id="saveSettingsBtn" class="w-full py-2 bg-neutral-900 dark:bg-neutral-100 text-white dark:text-black font-bold rounded-xl transition hover:opacity-90 text-xs">
+          保存并应用
+        </button>
+      </div>
+    </div>
+
+    <!-- Music Modal -->
+    <div id="musicModal" class="hidden absolute inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+      <div class="bg-mono-cardLight dark:bg-mono-cardDark border border-mono-borderLight dark:border-mono-borderDark p-3.5 rounded-2xl w-full max-w-xs space-y-2.5">
+        <h3 class="font-bold text-xs text-center flex items-center justify-center gap-1">
+          <i data-lucide="disc" class="w-3.5 h-3.5"></i> 一起听音乐
+        </h3>
+        <div>
+          <label class="text-[10px] text-neutral-400 block mb-1">点播歌曲与歌手</label>
+          <input type="text" id="songTitleInput" placeholder="例如: Lover - Taylor Swift" class="w-full p-1.5 text-xs rounded-xl border border-mono-borderLight dark:border-mono-borderDark bg-transparent">
+        </div>
+        <div class="flex space-x-2 pt-1">
+          <button id="cancelMusicBtn" class="flex-1 py-1.5 text-xs bg-neutral-200 dark:bg-neutral-800 rounded-xl">取消</button>
+          <button id="confirmMusicBtn" class="flex-1 py-1.5 text-xs bg-neutral-900 dark:bg-neutral-100 text-white dark:text-black font-bold rounded-xl">开始听歌</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Transfer Action Modal -->
+    <div id="transferModal" class="hidden absolute inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+      <div class="bg-mono-cardLight dark:bg-mono-cardDark border border-mono-borderLight dark:border-mono-borderDark p-3.5 rounded-2xl w-full max-w-xs space-y-2.5">
+        <h3 class="font-bold text-xs text-center">发起转账</h3>
+        <div>
+          <label class="text-[10px] text-neutral-400 block mb-1">金额 (¥)</label>
+          <input type="number" id="transferAmount" placeholder="520.00" class="w-full p-1.5 text-xs rounded-xl border border-mono-borderLight dark:border-mono-borderDark bg-transparent">
+        </div>
+        <div>
+          <label class="text-[10px] text-neutral-400 block mb-1">备注/留言</label>
+          <input type="text" id="transferNote" placeholder="心意转账" class="w-full p-1.5 text-xs rounded-xl border border-mono-borderLight dark:border-mono-borderDark bg-transparent">
+        </div>
+        <div class="flex space-x-2 pt-1">
+          <button id="cancelTransferBtn" class="flex-1 py-1.5 text-xs bg-neutral-200 dark:bg-neutral-800 rounded-xl">取消</button>
+          <button id="confirmTransferBtn" class="flex-1 py-1.5 text-xs bg-neutral-900 dark:bg-neutral-100 text-white dark:text-black font-bold rounded-xl">确认发送</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Image Modal -->
+    <div id="imageModal" class="hidden absolute inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+      <div class="bg-mono-cardLight dark:bg-mono-cardDark border border-mono-borderLight dark:border-mono-borderDark p-3.5 rounded-2xl w-full max-w-xs space-y-2.5">
+        <h3 class="font-bold text-xs text-center">发送照片</h3>
+        <div>
+          <label class="text-[10px] text-neutral-400 block mb-1">上传本地图片</label>
+          <input type="file" id="msgImgFileInput" accept="image/*" class="text-[10px] w-full text-neutral-500 mb-1">
+        </div>
+        <div>
+          <label class="text-[10px] text-neutral-400 block mb-1">隐藏留言 (点击照片查看)</label>
+          <textarea id="imgDescInput" rows="2" placeholder="悄悄话..." class="w-full p-1.5 text-xs rounded-xl border border-mono-borderLight dark:border-mono-borderDark bg-transparent resize-none"></textarea>
+        </div>
+        <div class="flex space-x-2 pt-1">
+          <button id="cancelImgBtn" class="flex-1 py-1.5 text-xs bg-neutral-200 dark:bg-neutral-800 rounded-xl">取消</button>
+          <button id="confirmImgBtn" class="flex-1 py-1.5 text-xs bg-neutral-900 dark:bg-neutral-100 text-white dark:text-black font-bold rounded-xl">发送照片</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Active Quote Bar -->
+    <div id="quoteBar" class="hidden px-3 py-1 bg-neutral-100/80 dark:bg-neutral-900/80 backdrop-blur-md flex items-center justify-between text-xs text-neutral-500 border-t border-mono-borderLight/50 dark:border-mono-borderDark/50 z-10">
+      <div class="flex items-center space-x-1 overflow-hidden pr-2">
+        <i data-lucide="quote" class="w-3.5 h-3.5 flex-shrink-0"></i>
+        <span class="truncate" id="quoteText">引用...</span>
+      </div>
+      <button id="cancelQuoteBtn" class="p-0.5">
+        <i data-lucide="x" class="w-3.5 h-3.5"></i>
+      </button>
+    </div>
+
+    <!-- Chat Stream Container -->
+    <main id="chatContainer" class="flex-1 overflow-y-auto p-3 pb-6 space-y-4 chat-scroll relative z-10">
+    </main>
+
+    <!-- Thinking Indicator -->
+    <div id="typingIndicator" class="hidden flex items-end space-x-1.5 message-item justify-start px-2 py-1 relative z-10">
+      <img id="typingAvatar" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80" class="w-7 h-7 rounded-full object-cover grayscale flex-shrink-0 mb-0.5 border border-neutral-300 dark:border-neutral-700 shadow-sm" alt="Bot">
+      <div class="bg-mono-aiBubbleLight dark:bg-mono-aiBubbleDark text-mono-aiTextLight dark:text-mono-aiTextDark bubble-ai shadow-sm rounded-2xl px-3.5 py-2 text-xs flex items-center">
+        <span class="font-bold tracking-widest thinking-dots text-neutral-400">...</span>
+      </div>
+    </div>
+
+    <!-- Input Footer Bar (按钮文字升级为 text-[10px]，按键微放大) -->
+    <footer class="pt-2 pb-5 px-2 bg-mono-bgLight/80 dark:bg-mono-bgDark/80 backdrop-blur-md border-t border-mono-borderLight/50 dark:border-mono-borderDark/50 sticky bottom-0 z-20">
+      
+      <!-- Utility Action Menu -->
+      <div class="flex items-center space-x-3.5 px-1 pb-1.5 text-neutral-400">
+        <button id="openImgModalBtn" class="hover:text-black dark:hover:text-white transition flex items-center text-[10px] gap-1">
+          <i data-lucide="image" class="w-3 h-3"></i> 照片
+        </button>
+        <button id="openTransferModalBtn" class="hover:text-black dark:hover:text-white transition flex items-center text-[10px] gap-1">
+          <i data-lucide="banknote" class="w-3 h-3"></i> 转账
+        </button>
+        <button id="openMusicModalBtn" class="hover:text-black dark:hover:text-white transition flex items-center text-[10px] gap-1">
+          <i data-lucide="disc" class="w-3 h-3"></i> 一起听
+        </button>
+        <button id="toggleAudioInputBtn" class="hover:text-black dark:hover:text-white transition flex items-center text-[10px] gap-1">
+          <i data-lucide="mic" class="w-3 h-3" id="audioInputIcon"></i> <span id="audioInputLabel">语音</span>
+        </button>
+      </div>
+
+      <form id="chatForm" class="flex items-center space-x-1.5">
+        <div class="flex-1 relative flex items-center">
+          <textarea id="userInput" rows="1" placeholder="我是生活的 嚼嚼者 =ω=💬" class="w-full pl-3 pr-6 py-1.5 rounded-full border border-mono-borderLight dark:border-mono-borderDark bg-transparent text-neutral-900 dark:text-neutral-100 placeholder-neutral-400 text-xs focus:outline-none resize-none max-h-14 leading-relaxed"></textarea>
+        </div>
+
+        <button type="button" id="triggerReplyBtn" class="bg-neutral-200 dark:bg-neutral-800 text-neutral-800 dark:text-neutral-200 p-1.5 rounded-full hover:opacity-80 transition flex-shrink-0 cursor-pointer" title="呼叫对方回复">
+          <i data-lucide="sparkles" class="w-4 h-4"></i>
+        </button>
+
+        <button type="submit" id="sendBtn" class="bg-neutral-900 dark:bg-neutral-100 text-white dark:text-black p-1.5 rounded-full hover:opacity-80 transition flex-shrink-0 shadow-sm cursor-pointer">
+          <i data-lucide="arrow-up" class="w-4 h-4 stroke-[2.5]"></i>
+        </button>
+      </form>
+    </footer>
+
+  </div>
+
+  <script>
+    lucide.createIcons();
+
+    const defaultConfig = {
+      baseUrl: 'https://api.deepseek.com',
+      apiKey: '',
+      model: 'deepseek-chat',
+      botName: '对方',
+      userName: '我',
+      botBio: '人间嚼嚼机',
+      userBio: '快乐生活家',
+      unreadCount: '99+',
+      botAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80',
+      userAvatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&auto=format&fit=crop&q=80',
+      bgImage: '',
+      systemPrompt: '你是一个正在聊天的人。请完全保持人类社交习惯。你可以像真实人类打字一样，连续发送多条短消息，每条消息之间用 "---" 隔开。',
+      theme: 'dark'
+    };
+
+    const INTERNAL_SYSTEM_RULE = `
+[系统默认交互行为规范]：
+1. 允许并鼓励你模仿真人连续发多条短消息，使用 "---" 换行分隔（例如："今天好累啊\n---\n你下班了吗？\n---\n要不要一起吃宵夜"）。
+2. 若你想通过语音回答，请在语音文本前添加标记 "[语音]"，比如 "[语音]今天天气真不错"。
+3. 若你想主动发起转账，请输出 "[转账 ¥金额 备注:原因]"。
+4. 当你收到对方转账时，若想收下则输出 "[收下转账]"；若想退回则输出 "[退还转账]"。
+`;
+
+    let config = JSON.parse(localStorage.getItem('mono_imessage_config_v11')) || defaultConfig;
+    let messageHistory = [];
+    let activeQuote = null;
+    let isAudioMode = false;
+    let currentUploadedImg = '';
+    let isMusicPlaying = false;
+
+    const chatContainer = document.getElementById('chatContainer');
+    const userInput = document.getElementById('userInput');
+    const chatForm = document.getElementById('chatForm');
+    const settingsPanel = document.getElementById('settingsPanel');
+    const settingsToggleBtn = document.getElementById('settingsToggleBtn');
+    const closeSettingsBtn = document.getElementById('closeSettingsBtn');
+    const saveSettingsBtn = document.getElementById('saveSettingsBtn');
+    const themeToggleBtn = document.getElementById('themeToggleBtn');
+    const themeIcon = document.getElementById('themeIcon');
+    const typingIndicator = document.getElementById('typingIndicator');
+    
+    const quoteBar = document.getElementById('quoteBar');
+    const quoteText = document.getElementById('quoteText');
+    const cancelQuoteBtn = document.getElementById('cancelQuoteBtn');
+
+    const transferModal = document.getElementById('transferModal');
+    const imageModal = document.getElementById('imageModal');
+    const musicModal = document.getElementById('musicModal');
+    
+    const openTransferModalBtn = document.getElementById('openTransferModalBtn');
+    const openImgModalBtn = document.getElementById('openImgModalBtn');
+    const openMusicModalBtn = document.getElementById('openMusicModalBtn');
+    
+    const cancelTransferBtn = document.getElementById('cancelTransferBtn');
+    const confirmTransferBtn = document.getElementById('confirmTransferBtn');
+    const cancelImgBtn = document.getElementById('cancelImgBtn');
+    const confirmImgBtn = document.getElementById('confirmImgBtn');
+    const cancelMusicBtn = document.getElementById('cancelMusicBtn');
+    const confirmMusicBtn = document.getElementById('confirmMusicBtn');
+    const toggleAudioInputBtn = document.getElementById('toggleAudioInputBtn');
+    const triggerReplyBtn = document.getElementById('triggerReplyBtn');
+
+    const listenTogetherBar = document.getElementById('listenTogetherBar');
+    const vinylDisc = document.getElementById('vinylDisc');
+    const soundWaveBox = document.getElementById('soundWaveBox');
+    const musicTitle = document.getElementById('musicTitle');
+    const musicStatus = document.getElementById('musicStatus');
+    const togglePlayBtn = document.getElementById('togglePlayBtn');
+    const playIcon = document.getElementById('playIcon');
+    const closeMusicBtn = document.getElementById('closeMusicBtn');
+
+    function initApp() {
+      document.getElementById('apiBaseUrl').value = config.baseUrl;
+      document.getElementById('apiKey').value = config.apiKey;
+      document.getElementById('apiModel').value = config.model;
+      document.getElementById('botNameInput').value = config.botName;
+      document.getElementById('userNameInput').value = config.userName || '我';
+      document.getElementById('botBioInput').value = config.botBio || '';
+      document.getElementById('userBioInput').value = config.userBio || '';
+      document.getElementById('unreadInput').value = config.unreadCount || '99+';
+      document.getElementById('systemPrompt').value = config.systemPrompt;
+
+      applyTheme(config.theme);
+      applyIdentity();
+      applyBg();
+    }
+
+    function applyIdentity() {
+      document.getElementById('headerBotName').innerText = config.botName;
+      document.getElementById('headerBotAvatar').src = config.botAvatar;
+      document.getElementById('headerBotBio').innerText = config.botBio || '';
+
+      document.getElementById('headerUserName').innerText = config.userName || '我';
+      document.getElementById('headerUserAvatar').src = config.userAvatar;
+      document.getElementById('headerUserBio').innerText = config.userBio || '';
+
+      document.getElementById('unreadCountText').innerText = config.unreadCount || '99+';
+      document.getElementById('typingAvatar').src = config.botAvatar;
+    }
+
+    function applyBg() {
+      const bgLayer = document.getElementById('customBgLayer');
+      if (config.bgImage) {
+        bgLayer.style.backgroundImage = `url(${config.bgImage})`;
+      } else {
+        bgLayer.style.backgroundImage = 'none';
+      }
+    }
+
+    function applyTheme(theme) {
+      if (theme === 'dark') {
+        document.documentElement.classList.add('dark');
+        themeIcon.setAttribute('data-lucide', 'sun');
+      } else {
+        document.documentElement.classList.remove('dark');
+        themeIcon.setAttribute('data-lucide', 'moon');
+      }
+      lucide.createIcons();
+      config.theme = theme;
+      saveConfig();
+    }
+
+    function saveConfig() {
+      localStorage.setItem('mono_imessage_config_v11', JSON.stringify(config));
+    }
+
+    function getCurrentTimeStr() {
+      const now = new Date();
+      return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    }
+
+    function refreshReadBadges() {
+      const badges = chatContainer.querySelectorAll('.user-read-badge');
+      badges.forEach((b, idx) => {
+        if (idx === badges.length - 1) {
+          b.classList.remove('hidden');
+        } else {
+          b.classList.add('hidden');
+        }
+      });
+    }
+
+    const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+    document.getElementById('bgFileInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = function(evt) { config.bgImage = evt.target.result; applyBg(); };
+        reader.readAsDataURL(file);
+      }
+    });
+
+    document.getElementById('botAvatarFileInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = function(evt) { config.botAvatar = evt.target.result; applyIdentity(); };
+        reader.readAsDataURL(file);
+      }
+    });
+
+    document.getElementById('userAvatarFileInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = function(evt) { config.userAvatar = evt.target.result; applyIdentity(); };
+        reader.readAsDataURL(file);
+      }
+    });
+
+    document.getElementById('msgImgFileInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = function(evt) { currentUploadedImg = evt.target.result; };
+        reader.readAsDataURL(file);
+      }
+    });
+
+    settingsToggleBtn.addEventListener('click', () => settingsPanel.classList.remove('translate-y-full'));
+    document.getElementById('headerProfileTrigger').addEventListener('click', () => settingsPanel.classList.remove('translate-y-full'));
+    closeSettingsBtn.addEventListener('click', () => settingsPanel.classList.add('translate-y-full'));
+
+    themeToggleBtn.addEventListener('click', () => {
+      applyTheme(document.documentElement.classList.contains('dark') ? 'light' : 'dark');
+    });
+
+    // 点击保存后直接退回聊天页面
+    saveSettingsBtn.addEventListener('click', () => {
+      config.baseUrl = document.getElementById('apiBaseUrl').value.trim() || defaultConfig.baseUrl;
+      config.apiKey = document.getElementById('apiKey').value.trim();
+      config.model = document.getElementById('apiModel').value.trim() || defaultConfig.model;
+      config.botName = document.getElementById('botNameInput').value.trim() || defaultConfig.botName;
+      config.userName = document.getElementById('userNameInput').value.trim() || defaultConfig.userName;
+      config.botBio = document.getElementById('botBioInput').value.trim();
+      config.userBio = document.getElementById('userBioInput').value.trim();
+      config.unreadCount = document.getElementById('unreadInput').value.trim() || '99+';
+      config.systemPrompt = document.getElementById('systemPrompt').value.trim() || defaultConfig.systemPrompt;
+
+      saveConfig();
+      applyIdentity();
+      settingsPanel.classList.add('translate-y-full'); // 隐藏设置框返回聊天
+    });
+
+    userInput.addEventListener('input', function() {
+      this.style.height = 'auto';
+      this.style.height = (this.scrollHeight < 56 ? this.scrollHeight : 56) + 'px';
+    });
+
+    toggleAudioInputBtn.addEventListener('click', () => {
+      isAudioMode = !isAudioMode;
+      const label = document.getElementById('audioInputLabel');
+      if (isAudioMode) {
+        label.innerText = '语音中';
+        label.classList.add('font-bold', 'text-neutral-900', 'dark:text-white');
+      } else {
+        label.innerText = '语音';
+        label.classList.remove('font-bold', 'text-neutral-900', 'dark:text-white');
+      }
+    });
+
+    openMusicModalBtn.addEventListener('click', () => musicModal.classList.remove('hidden'));
+    cancelMusicBtn.addEventListener('click', () => musicModal.classList.add('hidden'));
+    confirmMusicBtn.addEventListener('click', () => {
+      const title = document.getElementById('songTitleInput').value.trim() || 'Lover - Taylor Swift';
+      musicTitle.innerText = title;
+      musicStatus.innerText = '正在与对方同步播放';
+      listenTogetherBar.classList.remove('hidden');
+      vinylDisc.classList.remove('animate-vinyl-paused');
+      soundWaveBox.classList.remove('hidden');
+      isMusicPlaying = true;
+      playIcon.setAttribute('data-lucide', 'pause');
+      lucide.createIcons();
+      musicModal.classList.add('hidden');
+
+      messageHistory.push({ role: 'user', content: `[与对方开启同步听歌: ${title}]` });
+    });
+
+    togglePlayBtn.addEventListener('click', () => {
+      isMusicPlaying = !isMusicPlaying;
+      if (isMusicPlaying) {
+        vinylDisc.classList.remove('animate-vinyl-paused');
+        soundWaveBox.classList.remove('hidden');
+        musicStatus.innerText = '正在与对方同步播放';
+        playIcon.setAttribute('data-lucide', 'pause');
+      } else {
+        vinylDisc.classList.add('animate-vinyl-paused');
+        soundWaveBox.classList.add('hidden');
+        musicStatus.innerText = '已暂停播放';
+        playIcon.setAttribute('data-lucide', 'play');
+      }
+      lucide.createIcons();
+    });
+
+    closeMusicBtn.addEventListener('click', () => listenTogetherBar.classList.add('hidden'));
+
+    openImgModalBtn.addEventListener('click', () => imageModal.classList.remove('hidden'));
+    cancelImgBtn.addEventListener('click', () => imageModal.classList.add('hidden'));
+    confirmImgBtn.addEventListener('click', () => {
+      const desc = document.getElementById('imgDescInput').value.trim();
+
+      appendCustomMessage({ role: 'user', type: 'image', payload: { desc, imgData: currentUploadedImg } });
+      messageHistory.push({ role: 'user', content: `[发送照片，隐藏留言: ${desc || '无'}]` });
+      imageModal.classList.add('hidden');
+      document.getElementById('imgDescInput').value = '';
+      currentUploadedImg = '';
+      document.getElementById('msgImgFileInput').value = '';
+    });
+
+    openTransferModalBtn.addEventListener('click', () => transferModal.classList.remove('hidden'));
+    cancelTransferBtn.addEventListener('click', () => transferModal.classList.add('hidden'));
+    confirmTransferBtn.addEventListener('click', () => {
+      const amount = document.getElementById('transferAmount').value.trim() || '520.00';
+      const note = document.getElementById('transferNote').value.trim() || '心意转账';
+
+      appendCustomMessage({ role: 'user', type: 'transfer', payload: { amount, note, status: 'pending' } });
+      messageHistory.push({ role: 'user', content: `[${config.userName} 向你转账了 ¥${amount}，备注: ${note}。]` });
+      transferModal.classList.add('hidden');
+    });
+
+    chatForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const content = userInput.value.trim();
+      if (!content) return;
+
+      userInput.value = '';
+      userInput.style.height = 'auto';
+
+      appendCustomMessage({
+        role: 'user',
+        type: isAudioMode ? 'audio' : 'text',
+        payload: { text: content },
+        quote: activeQuote
+      });
+
+      let historyText = content;
+      if (activeQuote) {
+        historyText = `[引用: "${activeQuote}"] ${content}`;
+        clearQuote();
+      }
+      if (isAudioMode) historyText = `[语音]: ${content}`;
+
+      messageHistory.push({ role: 'user', content: historyText });
+    });
+
+    triggerReplyBtn.onclick = function(e) {
+      e.preventDefault();
+      fetchAiReply();
+    };
+
+    async function fetchAiReply() {
+      if (!config.apiKey) {
+        alert('请先点击右上角设置图标，填写你的 API Key！');
+        settingsPanel.classList.remove('translate-y-full');
+        return;
+      }
+
+      showTypingIndicator();
+
+      let cleanBase = config.baseUrl.replace(/\/+$/, '');
+      if (!cleanBase.endsWith('/v1') && !cleanBase.includes('deepseek.com')) {
+        cleanBase += '/v1';
+      }
+      const endpoint = `${cleanBase}/chat/completions`;
+
+      const fullSystemPrompt = `${config.systemPrompt}\n\n（提示：对方网名是${config.userName}，你的名字是${config.botName}）\n${INTERNAL_SYSTEM_RULE}`;
+
+      try {
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${config.apiKey}`
+          },
+          body: JSON.stringify({
+            model: config.model || 'deepseek-chat',
+            messages: [
+              { role: 'system', content: fullSystemPrompt },
+              ...messageHistory
+            ]
+          })
+        });
+
+        if (!response.ok) {
+          hideTypingIndicator();
+          alert('请求失败，请检查 API Key / Base URL 设置。');
+          return;
+        }
+
+        const resData = await response.json();
+        const fullText = resData.choices[0]?.message?.content || '';
+
+        if (!fullText) {
+          hideTypingIndicator();
+          return;
+        }
+
+        await processAiResponseWithAnimation(fullText);
+        messageHistory.push({ role: 'assistant', content: fullText });
+
+      } catch (err) {
+        hideTypingIndicator();
+        alert('网络请求出错，请重新尝试。');
+        console.error('API Error:', err);
+      }
+    }
+
+    function showTypingIndicator() {
+      typingIndicator.classList.remove('hidden');
+      chatContainer.appendChild(typingIndicator);
+      chatContainer.scrollTop = chatContainer.scrollHeight;
+    }
+
+    function hideTypingIndicator() {
+      typingIndicator.classList.add('hidden');
+    }
+
+    async function processAiResponseWithAnimation(rawText) {
+      if (rawText.includes('[收下转账]') || rawText.includes('[退还转账]')) {
+        const isAccept = rawText.includes('[收下转账]');
+        const userTransfers = chatContainer.querySelectorAll('.user-transfer-card');
+        const targetCard = userTransfers[userTransfers.length - 1];
+        if (targetCard) {
+          const statusEl = targetCard.querySelector('.status-text');
+          if (isAccept) {
+            statusEl.innerText = `已被 ${config.botName} 领取`;
+          } else {
+            statusEl.innerText = `已被 ${config.botName} 退还`;
+          }
+        }
+        rawText = rawText.replace('[收下转账]', '').replace('[退还转账]', '').trim();
+      }
+
+      const transferMatch = rawText.match(/\[转账\s*¥?(\d+(?:\.\d+)?)\s*(?:备注:(.*?))?\]/);
+      if (transferMatch) {
+        hideTypingIndicator();
+        const amount = transferMatch[1];
+        const note = transferMatch[2] || '转账';
+        appendCustomMessage({
+          role: 'assistant',
+          type: 'transfer',
+          payload: { amount, note, status: 'pending' }
+        });
+        rawText = rawText.replace(transferMatch[0], '').trim();
+      }
+
+      if (!rawText) return;
+
+      const segments = rawText.split(/---|(?=\[语音\])/).map(s => s.trim()).filter(Boolean);
+
+      for (let i = 0; i < segments.length; i++) {
+        const seg = segments[i];
+
+        showTypingIndicator();
+        const delay = Math.min(Math.max(seg.length * 80, 800), 2000);
+        await sleep(delay);
+
+        hideTypingIndicator();
+
+        if (seg.startsWith('[语音]')) {
+          const audioText = seg.replace('[语音]', '').trim();
+          if (audioText) {
+            appendCustomMessage({ role: 'assistant', type: 'audio', payload: { text: audioText } });
+          }
+        } else {
+          appendCustomMessage({ role: 'assistant', type: 'text', payload: { text: seg } });
+        }
+
+        if (i < segments.length - 1) {
+          showTypingIndicator();
+          await sleep(600);
+        }
+      }
+    }
+
+    function appendCustomMessage({ role, type, payload, quote }) {
+      const msgWrapper = document.createElement('div');
+      const isUser = role === 'user';
+      msgWrapper.className = `flex items-end space-x-1.5 message-item ${isUser ? 'justify-end' : 'justify-start'}`;
+
+      const avatarSrc = isUser ? config.userAvatar : config.botAvatar;
+
+      const inlineTime = `
+        <span class="text-[9px] text-neutral-400 dark:text-neutral-500 font-medium tracking-tight select-none opacity-80 flex-shrink-0">
+          ${getCurrentTimeStr()}
+        </span>
+      `;
+
+      const readBadge = isUser ? `
+        <div class="user-read-badge flex items-center pb-0.5 flex-shrink-0 select-none opacity-80" title="已读">
+          <svg class="w-3.5 h-3.5 text-neutral-400 dark:text-neutral-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M1.5 13.5L5 17L12 9" />
+            <path d="M8.5 13.5L12 17L22.5 5" />
+          </svg>
+        </div>
+      ` : '';
+
+      let innerContent = '';
+      const quoteHTML = quote ? `<div class="text-[9.5px] opacity-70 border-l border-current pl-1 mb-1 truncate">${quote}</div>` : '';
+
+      if (type === 'text') {
+        const bubbleStyle = isUser 
+          ? 'bg-mono-userBubbleLight dark:bg-mono-userBubbleDark text-mono-userTextLight dark:text-mono-userTextDark bubble-user shadow-sm'
+          : 'bg-mono-aiBubbleLight dark:bg-mono-aiBubbleDark text-mono-aiTextLight dark:text-mono-aiTextDark bubble-ai shadow-sm';
+
+        // text-xs (12px) 升级字体，使得聊天气泡内容更加饱满清晰
+        innerContent = `
+          <div class="max-w-[72%] rounded-2xl px-3.5 py-2.5 text-xs bubble-text relative group ${bubbleStyle}">
+            ${quoteHTML}
+            <div class="content-body">${marked.parse(payload.text || '')}</div>
+          </div>
+        `;
+      } 
+      else if (type === 'audio') {
+        const textStr = payload.text || '';
+        const charLen = textStr.length;
+        const duration = Math.min(Math.max(Math.round(charLen / 2.5), 1), 60);
+        const computedWidth = Math.min(80 + charLen * 5, 200);
+
+        const bubbleStyle = isUser 
+          ? 'bg-mono-userBubbleLight dark:bg-mono-userBubbleDark text-mono-userTextLight dark:text-mono-userTextDark bubble-user shadow-sm' 
+          : 'bg-mono-aiBubbleLight dark:bg-mono-aiBubbleDark text-mono-aiTextLight dark:text-mono-aiTextDark bubble-ai shadow-sm';
+
+        innerContent = `
+          <div class="rounded-2xl px-3.5 py-2 text-xs bubble-text relative group ${bubbleStyle} cursor-pointer audio-bubble transition-all duration-150" style="width: ${computedWidth}px">
+            <div class="flex items-center justify-between space-x-1">
+              <i data-lucide="rss" class="w-3.5 h-3.5 rotate-90 flex-shrink-0"></i>
+              <span class="font-mono text-[11px] font-bold flex-shrink-0">${duration}"</span>
+            </div>
+            <div class="transcript-text hidden text-[10px] mt-1 pt-1 border-t border-current/20 opacity-90 break-words">
+              ${textStr}
+            </div>
+          </div>
+        `;
+      }
+      else if (type === 'image') {
+        const imageElement = payload.imgData 
+          ? `<img src="${payload.imgData}" class="rounded-xl max-w-full h-auto object-cover max-h-40 shadow-sm">`
+          : `<div class="w-32 h-16 bg-neutral-200 dark:bg-neutral-800 rounded-xl flex items-center justify-center text-neutral-400"><i data-lucide="image" class="w-4 h-4"></i></div>`;
+
+        innerContent = `
+          <div class="max-w-[72%] rounded-2xl p-0.5 bg-mono-cardLight dark:bg-mono-cardDark text-neutral-900 dark:text-neutral-100 image-card cursor-pointer shadow-sm border border-mono-borderLight dark:border-mono-borderDark">
+            ${imageElement}
+            ${payload.desc ? `<div class="desc-text hidden text-[10px] p-1 mt-0.5 border-t border-mono-borderLight dark:border-mono-borderDark opacity-90">${payload.desc}</div>` : ''}
+          </div>
+        `;
+      }
+      else if (type === 'transfer') {
+        const isPending = payload.status === 'pending';
+        let statusLabel = '转账';
+        if (payload.status === 'received') statusLabel = `已领取`;
+        if (payload.status === 'refunded') statusLabel = `已退还`;
+
+        const isUserSend = isUser;
+        const extraCardClass = isUserSend ? 'user-transfer-card' : '';
+
+        innerContent = `
+          <div class="w-56 rounded-2xl bg-neutral-900 dark:bg-neutral-100 text-white dark:text-black shadow-md border border-neutral-800 dark:border-neutral-200 overflow-hidden transition-all ${extraCardClass}">
+            <div class="p-2.5 flex items-center space-x-2.5">
+              <div class="w-7 h-7 rounded-full bg-neutral-800 dark:bg-neutral-200 flex items-center justify-center flex-shrink-0">
+                <i data-lucide="arrow-right-left" class="w-3.5 h-3.5 text-white dark:text-black"></i>
+              </div>
+              <div class="overflow-hidden flex-1">
+                <div class="text-xs font-bold tracking-tight">¥ ${payload.amount}</div>
+                <div class="text-[10px] opacity-70 truncate">${payload.note || '转账'}</div>
+              </div>
+            </div>
+            
+            <div class="bg-black/20 dark:bg-white/20 px-2.5 py-0.5 flex items-center justify-between text-[9px] opacity-80">
+              <span class="status-text">${statusLabel}</span>
+              <span class="font-semibold">iMessage Pay</span>
+            </div>
+
+            ${(!isUserSend && isPending) ? `
+              <div class="flex items-center border-t border-white/10 dark:border-black/10 text-[10px] action-buttons">
+                <button class="flex-1 py-1 bg-white/5 hover:bg-white/15 dark:bg-black/5 dark:hover:bg-black/15 font-bold receive-btn border-r border-white/10 dark:border-black/10 transition">收款</button>
+                <button class="flex-1 py-1 bg-white/5 hover:bg-white/15 dark:bg-black/5 dark:hover:bg-black/15 refund-btn transition opacity-80">退还</button>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }
+
+      const quoteBtn = `
+        <button class="quote-trigger-btn text-neutral-400 hover:text-black dark:hover:text-white p-0.5 opacity-0 group-hover:opacity-100 transition" title="引用">
+          <i data-lucide="quote" class="w-3 h-3"></i>
+        </button>
+      `;
+
+      if (isUser) {
+        msgWrapper.innerHTML = `
+          ${quoteBtn}
+          ${inlineTime}
+          ${readBadge}
+          ${innerContent}
+          <img src="${avatarSrc}" class="w-7 h-7 rounded-full object-cover grayscale flex-shrink-0 mb-0.5 border border-neutral-300 dark:border-neutral-700 shadow-sm" alt="User">
+        `;
+      } else {
+        msgWrapper.innerHTML = `
+          <img src="${avatarSrc}" class="w-7 h-7 rounded-full object-cover grayscale flex-shrink-0 mb-0.5 border border-neutral-300 dark:border-neutral-700 shadow-sm" alt="Bot">
+          ${innerContent}
+          ${inlineTime}
+          ${quoteBtn}
+        `;
+      }
+
+      chatContainer.appendChild(msgWrapper);
+      lucide.createIcons();
+      refreshReadBadges();
+      chatContainer.scrollTop = chatContainer.scrollHeight;
+
+      const audioBubble = msgWrapper.querySelector('.audio-bubble');
+      if (audioBubble) {
+        audioBubble.addEventListener('click', () => {
+          audioBubble.querySelector('.transcript-text').classList.toggle('hidden');
+        });
+      }
+
+      const imageCard = msgWrapper.querySelector('.image-card');
+      if (imageCard) {
+        imageCard.addEventListener('click', () => {
+          const desc = imageCard.querySelector('.desc-text');
+          if (desc) desc.classList.toggle('hidden');
+        });
+      }
+
+      const qBtn = msgWrapper.querySelector('.quote-trigger-btn');
+      if (qBtn) {
+        qBtn.addEventListener('click', () => {
+          setQuote(payload.text || payload.desc || `转账 ¥${payload.amount}`);
+        });
+      }
+
+      // 收款与退还事件处理（实时同步给 AI）
+      const receiveBtn = msgWrapper.querySelector('.receive-btn');
+      const refundBtn = msgWrapper.querySelector('.refund-btn');
+      if (receiveBtn && refundBtn) {
+        receiveBtn.addEventListener('click', () => {
+          msgWrapper.querySelector('.status-text').innerText = `已领取 ${config.botName} 的转账`;
+          const actBox = msgWrapper.querySelector('.action-buttons');
+          if (actBox) actBox.remove();
+          // 向后台历史记录写入事件，AI 将感知到你已领取
+          messageHistory.push({ role: 'user', content: `[${config.userName} 收取了你发起的转账 ¥${payload.amount}]` });
+        });
+        refundBtn.addEventListener('click', () => {
+          msgWrapper.querySelector('.status-text').innerText = `已退还 ${config.botName} 的转账`;
+          const actBox = msgWrapper.querySelector('.action-buttons');
+          if (actBox) actBox.remove();
+          // 向后台历史记录写入事件，AI 将感知到你已退还
+          messageHistory.push({ role: 'user', content: `[${config.userName} 退还了你发起的转账 ¥${payload.amount}]` });
+        });
+      }
+
+      return msgWrapper;
+    }
+
+    function setQuote(text) {
+      activeQuote = text;
+      quoteText.innerText = text;
+      quoteBar.classList.remove('hidden');
+    }
+
+    function clearQuote() {
+      activeQuote = null;
+      quoteBar.classList.add('hidden');
+    }
+
+    cancelQuoteBtn.addEventListener('click', clearQuote);
+
+    initApp();
+  </script>
+</body>
+</html>
